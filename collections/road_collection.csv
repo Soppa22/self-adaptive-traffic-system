@@ -1,10 +1,9 @@
 id,name,speedlimit,length
-r1,Turn Street,50,500
-r2,Oak Avenue,40,300
-r3,Pine Road,60,800
-r4,Maple Lane,30,1200
-r5,River Drive,45,650
-r6,Hillcrest Blvd,55,450
-r7,Sunset Way,35,350
-r8,Cedar Court,25,150
+r1,Turn Street,100,3000
+r2,Oak Avenue,40,700
+r3,Pine Road,60,1000
+r4,Maple Lane,30,300
+r5,River Drive,80,2000
+r6,Hillcrest Blvd,55,1250
+r7,Sunset Way,35,800
 

@@ -18,23 +18,25 @@ public class Car {
         this.targetHouse = destination;
         if (startTime == -1.0)
             this.startTime = t;
-        setPredictedTime();
-
     }
 
-    public void setPredictedTime() {
+    public void setPlannedRoute(List<Road> route) {
+        this.plannedRoute = route;
         if (predictTime == -1.0) {
-            this.predictTime = calculateRoute();
+            for (int i = 0; i < route.size(); i++) {
+                this.predictTime += route.get(i).getTimeToTravel();
+            }
         }
     }
 
-    // Return the predicted time for whole route
-    private double calculateRoute() {
-        // Call dijkstra
-        return 0.0;
+    public void setCurrentRoad(Road r) {
+        this.currentRoad = r;
+        r.addCarToRoad(this);
     }
 
     public double getTimeToTravel() {
+        this.travelTimeForRoad = currentRoad.getTimeToTravel();
+
         return this.travelTimeForRoad;
     }
 
@@ -43,4 +45,24 @@ public class Car {
         return "Car{" + id + " on " + currentRoad.getName() + "}";
     }
 
+    public Road getCurrentRoad() {
+        return this.currentRoad;
+    }
+
+    public void popRoad() {
+        this.plannedRoute.get(0).departCarFromRoad(this);
+        this.plannedRoute.remove(0);
+    }
+
+    public List<Road> getNextRoad() {
+        return plannedRoute;
+    }
+
+    public House getDestination() {
+        return this.targetHouse;
+    }
+
+    public UUID getId() {
+        return this.id;
+    }
 }

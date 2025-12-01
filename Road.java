@@ -7,22 +7,22 @@ public class Road {
     private int id;
     private String name;
     private int speedLimit; // km/h
-    private int maxCars;
     private List<Car> cars = new ArrayList<>();
     private Integer roadLength; // in meters
     private double timeToTravelRoad;
     private boolean status; // true if open false if closed
-    private int speedMultiplier;
     private List<Intersection> allIntersections = new ArrayList<>(2);
+    private int startSpeedLimit;
 
     public Road(int id, String name, int startSpeedLimit, int roadLength) {
         this.id = id;
         this.name = name;
         this.speedLimit = startSpeedLimit;
         this.roadLength = roadLength;
-        this.timeToTravelRoad = (float) (this.roadLength * (startSpeedLimit / 3.6));
-        this.maxCars = (7 / roadLength);
-        this.speedMultiplier = 0;
+        double speedMS = startSpeedLimit / 3.6; // km/h → m/s
+        double seconds = roadLength / speedMS;
+        this.timeToTravelRoad = seconds / 3600.0; // convert to hours
+        this.startSpeedLimit = startSpeedLimit;
         this.status = true;
     }
 
@@ -31,46 +31,43 @@ public class Road {
     // Find a limit that also higher it aka the previous level
     // Monitor and react
     private void updateRoad() {
-        List<Integer> limits = new ArrayList<>();
-        int val = this.maxCars / 3;
-        for (int i = 1; i < 4; i++) {
-            limits.add(this.maxCars - (val * i));
-        }
         int size = this.cars.size();
-        // Decrese speed if threshold met
-        if (size == limits.get(0)) {
-            speedMultiplier = -3;
-        } else if (size == limits.get(1)) {
-            speedMultiplier = -2;
-        } else if (size == limits.get(2)) {
-            speedMultiplier = -1;
+        int prevSpeed = this.speedLimit;
+
+        int baseLimit = this.startSpeedLimit;
+        int newSpeed = baseLimit;
+
+        if (size >= 20) {
+            newSpeed = baseLimit - 30;
+        } else if (size >= 10) {
+            newSpeed = baseLimit - 20;
+        } else if (size >= 5) {
+            newSpeed = baseLimit - 10;
         }
 
-        // increase speed if previous threshold met
-        if (speedMultiplier < 0) {
-            if (size == limits.get(2)) {
-                speedMultiplier = 0;
-            } else if (size == limits.get(1)) {
-                speedMultiplier = -1;
-            } else if (size == limits.get(0)) {
-                speedMultiplier = -2;
-            }
+        // minimum 10 km/h
+        if (newSpeed < 10)
+            newSpeed = 10;
+
+        this.speedLimit = newSpeed;
+
+        if (prevSpeed > newSpeed) {
+            System.out.printf("Road %s decreased speed from %d → %d\n", id, prevSpeed, newSpeed);
+        } else if (prevSpeed < newSpeed) {
+            System.out.printf("Road %s increased speed from %d → %d\n", id, prevSpeed, newSpeed);
         }
-        this.speedLimit += (10 * speedMultiplier);
     }
 
     // Simple getters and setters
-    public Map<String, String> getRoadInfo() {
-        Map<String, String> returnMap = new java.util.HashMap<String, String>();
-        returnMap.put("name", this.name);
-        returnMap.put("carsAmount", Integer.toString(this.cars.size()));
-        returnMap.put("speedLimit", Integer.toString(this.speedLimit));
-        returnMap.put("maxCars", Integer.toString(this.maxCars));
-        return returnMap;
+
+    public int getId() {
+        return this.id;
     }
 
     public String getName() {
-        return this.name;
+        if (this.name != null)
+            return this.name;
+        return "Saknar väg";
     }
 
     public double getTimeToTravel() {
@@ -96,15 +93,10 @@ public class Road {
 
     // Methods to update road variables
     // Returns true if possible otherwise false
-    public boolean addCarToRoad(Car car) {
-        if (this.maxCars != this.cars.size()) {
-            this.cars.add(car);
-            updateRoad();
-            return true;
-        } else {
-            System.out.println("Road full");
-            return false;
-        }
+    public void addCarToRoad(Car car) {
+        this.cars.add(car);
+        updateRoad();
+
     }
 
     // When a car departs from the road
@@ -116,5 +108,9 @@ public class Road {
 
     public void addIntersectionToRoad(Intersection intersection) {
         allIntersections.add(intersection);
+    }
+
+    public List<Intersection> getIntersections() {
+        return allIntersections;
     }
 }

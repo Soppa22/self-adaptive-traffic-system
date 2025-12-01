@@ -1,79 +1,131 @@
-import java.util.List;
-import java.util.PriorityQueue;
-import java.util.Random;
+import java.util.*;
 
 public class Simulation {
+
+    // Simulation fields
     private final PriorityQueue<Event> queue = new PriorityQueue<>();
     private final Random rnd;
     private List<Road> allRoads;
     private List<House> allHouses;
     private List<Intersection> allIntersections;
     private double t;
-    private List<List<Edge>> graph; // adjacency list for Dijkstra
 
-    public Simulation(List<Road> allRoads, List<House> allHouses, List<Intersection> allIntersections, Long seed) {
+    // Graph + routing tables
+    private List<List<Edge>> graph;
+    private double[][] distanceMatrix;
+    private int[][] nextHop;
+
+    public Simulation(List<Road> allRoads, List<House> allHouses,
+            List<Intersection> allIntersections, Long seed) {
+
         this.allRoads = allRoads;
         this.allHouses = allHouses;
         this.allIntersections = allIntersections;
-        t = 0.0;
         this.rnd = new Random(seed);
+        this.t = 0.0;
+
         buildGraph();
+        computeAllPairsShortestPaths();
     }
 
-    public double[] shortestPathFrom(int start) {
+    private void buildGraph() {
+        int n = allIntersections.size();
+        graph = new ArrayList<>();
+
+        for (int i = 0; i < n; i++)
+            graph.add(new ArrayList<>());
+
+        System.out.println("Road count: " + allRoads.size());
+        for (Road r : allRoads) {
+            System.out.println("Building graph for road " + r.getId() + ". With intersections "
+                    + r.getIntersections().get(0).getId() + " and " + r.getIntersections().get(1).getId());
+            int u = r.getIntersections().get(0).getId();
+            int v = r.getIntersections().get(1).getId();
+            double w = r.getTimeToTravel();
+
+            graph.get(u).add(new Edge(v, w));
+            graph.get(v).add(new Edge(u, w));
+        }
+
+        System.out.println("Graph built with " + n + " nodes.");
+    }
+
+    // Running diskstra form all intersections
+    private void computeAllPairsShortestPaths() {
         int n = graph.size();
-        double[] dist = new double[n];
+
+        distanceMatrix = new double[n][n];
+        nextHop = new int[n][n];
+
+        for (int i = 0; i < n; i++) {
+            Arrays.fill(distanceMatrix[i], Double.POSITIVE_INFINITY);
+            Arrays.fill(nextHop[i], -1);
+        }
+
+        // Run Dijkstra for each node
+        for (int start = 0; start < n; start++) {
+            dijkstra(start, distanceMatrix[start], nextHop[start]);
+        }
+
+        System.out.println("APSP table computed using repeated Dijkstra.");
+    }
+
+    private void dijkstra(int start, double[] distRow, int[] nextRow) {
+        int n = graph.size();
         boolean[] visited = new boolean[n];
 
-        java.util.Arrays.fill(dist, Double.POSITIVE_INFINITY);
-        dist[start] = 0.0;
+        distRow[start] = 0.0;
 
-        java.util.PriorityQueue<int[]> pq = new java.util.PriorityQueue<>(
-                java.util.Comparator.comparingDouble(a -> a[1]));
-        pq.add(new int[] { start, 0 });
+        PriorityQueue<double[]> pq = new PriorityQueue<>(Comparator.comparingDouble(a -> a[1]));
+
+        pq.add(new double[] { start, 0.0 });
 
         while (!pq.isEmpty()) {
-            int[] cur = pq.poll();
-            int node = cur[0];
+            double[] cur = pq.poll();
+            int node = (int) cur[0];
 
             if (visited[node])
                 continue;
             visited[node] = true;
 
             for (Edge e : graph.get(node)) {
-                double newDist = dist[node] + e.weight;
-                if (newDist < dist[e.to]) {
-                    dist[e.to] = newDist;
-                    pq.add(new int[] { e.to, (int) newDist });
+                double newDist = distRow[node] + e.weight;
+
+                if (newDist < distRow[e.to]) {
+                    distRow[e.to] = newDist;
+                    pq.add(new double[] { e.to, newDist });
+
+                    // Set routing table entry
+                    if (node == start)
+                        nextRow[e.to] = e.to; // first hop
+                    else
+                        nextRow[e.to] = nextRow[node];
                 }
             }
         }
-        return dist;
     }
 
-    private void buildGraph() {
-        int n = allIntersections.size();
-        graph = new java.util.ArrayList<>();
-
-        for (int i = 0; i < n; i++) {
-            graph.add(new java.util.ArrayList<>());
-        }
-
-        // Convert each road into graph edges
-        for (Road r : allRoads) {
-
-            Intersection a = r.getFromIntersection();
-            Intersection b = r.getToIntersection();
-
-            int u = a.getId(); // must be 0...N-1
-            int v = b.getId();
-            double w = r.getTimeToTravel(); // distance or travel-time weight
-
-            // Add edges to adjacency list
-            graph.get(u).add(new Edge(v, w));
-            graph.get(v).add(new Edge(u, w)); // assuming undirected
-        }
+    // Distance only
+    public double getDistance(int from, int to) {
+        return distanceMatrix[from][to];
     }
+
+    // Full path as list of IDs
+    public List<Integer> getPath(int from, int to) {
+        List<Integer> path = new ArrayList<>();
+        if (nextHop[from][to] == -1)
+            return path;
+
+        int current = from;
+        while (current != to) {
+            path.add(current);
+            current = nextHop[current][to];
+        }
+        path.add(to);
+        return path;
+    }
+
+    // Simulation engine
 
     public void schedule(Event e) {
         queue.add(e);
@@ -87,11 +139,10 @@ public class Simulation {
             t = e.time;
             e.execute(this);
         }
-        System.out.printf("Simulation ended at t=%.3f (end requested %.3f)", t, endTime);
+        System.out.printf("Simulation ended at t=%.3f (end requested %.3f)%n", t, endTime);
     }
 
-    // Getters and setters
-
+    // Getters
     public Random getRandom() {
         return rnd;
     }
@@ -111,17 +162,4 @@ public class Simulation {
     public double getT() {
         return t;
     }
-
-    public void addRoad(Road r) {
-        allRoads.add(r);
-    }
-
-    public void addHouse(House h) {
-        allHouses.add(h);
-    }
-
-    public void addIntersection(Intersection i) {
-        allIntersections.add(i);
-    }
-
 }

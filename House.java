@@ -16,4 +16,8 @@ public class House {
         return this.intersection;
     }
 
+    public int getId() {
+        return id;
+    }
+
 }

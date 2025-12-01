@@ -3,6 +3,7 @@
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.Scanner;
 
 public class Main {
@@ -12,8 +13,6 @@ public class Main {
     public static void main(String[] args) {
         boolean systemRunning = true;
         Scanner scanner = new Scanner(System.in);
-
-        // Add the ability to choose if visul or not
 
         // Set a time to simulate the system usign command line then choose what to do
         System.out.println("Welcome to the city simulator");
@@ -37,7 +36,7 @@ public class Main {
         System.out.println("2. Add new road");
         System.out.println("3. Add new intersection");
         System.out.println("4. Add new house");
-        System.out.println("5. Close simulation");
+        System.out.println("q. Close simulation");
         System.out.print("Please make a choice: ");
         String input = scanner.nextLine();
         switch (input) {
@@ -58,7 +57,7 @@ public class Main {
                 addHouse();
                 return false;
             // 5. Exit program
-            case "5":
+            case "q":
                 System.out.println("Closing simulation");
                 return true;
 
@@ -74,10 +73,23 @@ public class Main {
     // Initialize mainloop next event time simulation
     // When a car reaches an intersection then choose which road
     // Setup traffic accidents that randomly happen
-    private static void simulate24Hours(Simulation simulation) {
-        // get simulation time
-        double t = simulation.getT();
+    private static void simulate24Hours(Simulation sim) {
+        double now = sim.getT(); // should be 0
+        Random rnd = sim.getRandom();
 
+        // Schedule initial arrivals for each house
+        for (House h : sim.getHouses()) {
+            double first = now + rnd.nextDouble() * 0.5; // within first 0.5 hours
+            sim.schedule(new ArriveEvent(first, h));
+        }
+
+        // Seed first accident
+        // Road r = sim.getRoads().get(rnd.nextInt(sim.getRoads().size()));
+        // sim.schedule(new AccidentEvent(now + 0.1 + rnd.nextDouble() * 1.0, r, 0.2 +
+        // rnd.nextDouble() * 0.8));
+
+        // Run for 24 hours
+        sim.run(24.0);
     }
 
     private static void addRoad() {
@@ -138,9 +150,9 @@ public class Main {
         intersection2.addRoadEast(allRoads.get(6));
         intersection2.addRoadWest(allRoads.get(1));
         allIntersections.add(intersection2);
-        allRoads.get(3).addIntersectionToRoad(intersection1);
-        allRoads.get(6).addIntersectionToRoad(intersection1);
-        allRoads.get(1).addIntersectionToRoad(intersection1);
+        allRoads.get(3).addIntersectionToRoad(intersection2);
+        allRoads.get(6).addIntersectionToRoad(intersection2);
+        allRoads.get(1).addIntersectionToRoad(intersection2);
 
         Intersection intersection3 = new Intersection(3);
         intersection3.addRoadNorth(allRoads.get(4));
