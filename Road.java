@@ -13,6 +13,7 @@ public class Road {
     private boolean status; // true if open false if closed
     private List<Intersection> allIntersections = new ArrayList<>(2);
     private int startSpeedLimit;
+    private double baseTimeToTravelRoad;
 
     public Road(int id, String name, int startSpeedLimit, int roadLength) {
         this.id = id;
@@ -22,8 +23,15 @@ public class Road {
         double speedMS = startSpeedLimit / 3.6; // km/h → m/s
         double seconds = roadLength / speedMS;
         this.timeToTravelRoad = seconds / 3600.0; // convert to hours
+        this.baseTimeToTravelRoad = this.timeToTravelRoad;
         this.startSpeedLimit = startSpeedLimit;
         this.status = true;
+    }
+
+    public void calculateTimeToTravelRoad() {
+        double speedMS = startSpeedLimit / 3.6; // km/h → m/s
+        double seconds = roadLength / speedMS;
+        this.timeToTravelRoad = seconds / 3600.0; // convert to hours
     }
 
     // Main road loop
@@ -50,12 +58,20 @@ public class Road {
             newSpeed = 10;
 
         this.speedLimit = newSpeed;
+        calculateTimeToTravelRoad();
 
         if (prevSpeed > newSpeed) {
-            System.out.printf("Road %s decreased speed from %d → %d\n", id, prevSpeed, newSpeed);
+            // System.out.printf("Road %s decreased speed from %d → %d\n", id, prevSpeed,
+            // newSpeed);
         } else if (prevSpeed < newSpeed) {
-            System.out.printf("Road %s increased speed from %d → %d\n", id, prevSpeed, newSpeed);
+            // System.out.printf("Road %s increased speed from %d → %d\n", id, prevSpeed,
+            // newSpeed);
         }
+
+    }
+
+    public double getBaseTimeToTravel() {
+        return this.baseTimeToTravelRoad;
     }
 
     // Simple getters and setters
@@ -112,5 +128,9 @@ public class Road {
 
     public List<Intersection> getIntersections() {
         return allIntersections;
+    }
+
+    public List<Car> getCarsOnRoad() {
+        return cars;
     }
 }

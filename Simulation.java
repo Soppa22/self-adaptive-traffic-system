@@ -15,6 +15,12 @@ public class Simulation {
     private double[][] distanceMatrix;
     private int[][] nextHop;
 
+    // Report metrics
+    private int amountOfAccidents;
+    private int amountOfCompletedDrives;
+    private List<Double> timeOverPredicted = new ArrayList<>();
+    private double averageTimeOverPredicted;
+
     public Simulation(List<Road> allRoads, List<House> allHouses,
             List<Intersection> allIntersections, Long seed) {
 
@@ -68,6 +74,64 @@ public class Simulation {
         }
 
         System.out.println("APSP table computed using repeated Dijkstra.");
+    }
+
+    public void recomputeAllPaths() {
+        System.out.println("Recomputing APSP because network changed...");
+        computeAllPairsShortestPaths(); // your existing Dijkstra APSP
+
+        // For every car in the system, rebuild its planned route
+        for (Road r : allRoads) {
+            for (Car c : new ArrayList<>(r.getCarsOnRoad())) { // you need getCarsOnRoad()
+
+                replanCar(c);
+            }
+        }
+    }
+
+    public void replanCar(Car car) {
+
+        int from = car.getCurrentIntersection().getId();
+        int to = car.getDestination().getIntersectionForHouse().getId();
+
+        List<Integer> path = getPath(from, to);
+
+        // Convert integer nodes → real roads
+        List<Road> edges = new ArrayList<>();
+        List<Intersection> nodes = getAllIntersections();
+
+        for (int i = 0; i < path.size() - 1; i++) {
+            Intersection a = nodes.get(path.get(i));
+            Intersection b = nodes.get(path.get(i + 1));
+            for (Road r : a.getRoadsForIntersection()) {
+                if (b.getRoadsForIntersection().contains(r)) {
+                    edges.add(r);
+                    break;
+                }
+            }
+        }
+
+        if (!edges.isEmpty()) {
+            car.setPlannedRoute(edges);
+            // System.out.printf("Replanned car %s route: %s → %s (new length %d)\n",
+            // car.getId(), from, to, edges.size());
+        } else {
+            System.out.printf("WARNING: Car %s cannot find ANY path! Road network may be disconnected.\n",
+                    car.getId());
+        }
+    }
+
+    public boolean canUseRoad(Road r, Car car) {
+        // If the road is open normally → allowed
+        if (r.getStatus())
+            return true;
+
+        // If the road is closed BUT this car is already on it → allow
+        if (car.getCurrentRoad() == r)
+            return true;
+
+        // Otherwise the road is closed → cannot use it
+        return false;
     }
 
     private void dijkstra(int start, double[] distRow, int[] nextRow) {
@@ -131,13 +195,20 @@ public class Simulation {
         queue.add(e);
     }
 
-    public void run(double endTime) {
+    public void run(double endTime, long delayMillis) {
         while (!queue.isEmpty()) {
             Event e = queue.poll();
             if (e.time > endTime)
                 break;
             t = e.time;
             e.execute(this);
+
+            // slow down for visualization
+            try {
+                Thread.sleep(delayMillis);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
         }
         System.out.printf("Simulation ended at t=%.3f (end requested %.3f)%n", t, endTime);
     }

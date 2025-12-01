@@ -22,6 +22,10 @@ public class Car {
 
     public void setPlannedRoute(List<Road> route) {
         this.plannedRoute = route;
+        for (Road r : route) {
+            System.out.print(r.getName());
+        }
+        System.out.println("\n");
         if (predictTime == -1.0) {
             for (int i = 0; i < route.size(); i++) {
                 this.predictTime += route.get(i).getTimeToTravel();
@@ -34,10 +38,18 @@ public class Car {
         r.addCarToRoad(this);
     }
 
+    public void setCurrentIntersection(Intersection intersection) {
+        this.currentIntersection = intersection;
+    }
+
     public double getTimeToTravel() {
         this.travelTimeForRoad = currentRoad.getTimeToTravel();
 
         return this.travelTimeForRoad;
+    }
+
+    public Intersection getCurrentIntersection() {
+        return currentIntersection;
     }
 
     @Override

@@ -58,6 +58,7 @@ public class Main {
                 return false;
             // 5. Exit program
             case "q":
+                // TODO Add reporting here into a document
                 System.out.println("Closing simulation");
                 return true;
 
@@ -84,12 +85,13 @@ public class Main {
         }
 
         // Seed first accident
-        // Road r = sim.getRoads().get(rnd.nextInt(sim.getRoads().size()));
-        // sim.schedule(new AccidentEvent(now + 0.1 + rnd.nextDouble() * 1.0, r, 0.2 +
-        // rnd.nextDouble() * 0.8));
+        Road r = sim.getRoads().get(rnd.nextInt(sim.getRoads().size()));
+        sim.schedule(new AccidentEvent(now + 0.1 + rnd.nextDouble() * 1.0, r, 0.2 +
+                rnd.nextDouble() * 0.8));
 
         // Run for 24 hours
-        sim.run(24.0);
+        // TODO Change this value to make the sim more readable
+        sim.run(24.0, 0);
     }
 
     private static void addRoad() {
