@@ -3,57 +3,81 @@ import java.util.List;
 
 class ArriveEvent extends Event {
     private final House house;
+    private Car car; // null if new car should spawn
 
     public ArriveEvent(Double time, House house) {
         super(time);
         this.house = house;
+        this.car = null;
+    }
+
+    // Overloaded constructor to continue an existing car
+    public ArriveEvent(Double time, House house, Car car) {
+        super(time);
+        this.house = house;
+        this.car = car;
     }
 
     @Override
     public void execute(Simulation sim) {
-        Intersection startIntersection = sim.getAllIntersections()
-                .get(sim.getRandom().nextInt(sim.getAllIntersections().size()));
-        // House dest =
-        // sim.getHouses().get(sim.getRandom().nextInt(sim.getHouses().size()));
-        House dest = house;
-        while (dest.getIntersectionForHouse() == startIntersection) {
-            // Calculate new destination if its the same as the starting point
-            dest = sim.getHouses().get(sim.getRandom().nextInt(sim.getHouses().size()));
-        }
-        Car car = new Car(startIntersection, dest, time);
-        List<Integer> path = sim.getPath(startIntersection.getId(), dest.getIntersectionForHouse().getId());
-        List<Intersection> carRouteNodes = new ArrayList<>();
-        List<Road> carRouteEdges = new ArrayList<>();
-        // build node list from path indices
-        for (int i = 0; i < path.size(); i++) {
-            carRouteNodes.add(sim.getAllIntersections().get(path.get(i)));
-        }
-        // for each consecutive pair of nodes, find the road that connects them
-        for (int i = 0; i < carRouteNodes.size() - 1; i++) {
-            Intersection current = carRouteNodes.get(i);
-            Intersection next = carRouteNodes.get(i + 1);
-            List<Road> roadsForIntersection = current.getRoadsForIntersection();
-            for (int j = 0; j < roadsForIntersection.size(); j++) {
-                Road r = roadsForIntersection.get(j);
-                if (next.getRoadsForIntersection().contains(r)) {
-                    carRouteEdges.add(r);
-                    break;
+        sim.updateVisualOutput();
+
+        // If car doesn't exist yet → create it
+        if (car == null) {
+            Intersection startIntersection = sim.getAllIntersections()
+                    .get(sim.getRandom().nextInt(sim.getAllIntersections().size()));
+
+            House dest = house;
+            while (dest.getIntersectionForHouse() == startIntersection) {
+                dest = sim.getHouses().get(sim.getRandom().nextInt(sim.getHouses().size()));
+            }
+
+            car = new Car(startIntersection, dest, time);
+
+            // Build initial route
+            List<Integer> path = sim.getPath(startIntersection.getId(), dest.getIntersectionForHouse().getId());
+            List<Road> carRouteEdges = new ArrayList<>();
+            for (int i = 0; i < path.size() - 1; i++) {
+                Intersection a = sim.getAllIntersections().get(path.get(i));
+                Intersection b = sim.getAllIntersections().get(path.get(i + 1));
+                for (Road r : a.getRoadsForIntersection()) {
+                    if (b.getRoadsForIntersection().contains(r)) {
+                        carRouteEdges.add(r);
+                        break;
+                    }
                 }
             }
+
+            car.setPlannedRoute(carRouteEdges, true);
         }
-        car.setPlannedRoute(carRouteEdges);
 
-        car.setCurrentRoad(carRouteEdges.get(0));
+        // Check first road
+        if (car.getPlannedRoute().isEmpty())
+            return;
 
-        // System.out.printf("[%.3f] Spawned %s from %s -> dest %s\n", time,
-        // car.getId(), startIntersection.getId(),
-        // dest.getId());
+        Road first = car.getPlannedRoute().get(0);
+
+        if (!sim.canUseRoad(first, car)) {
+            // road closed → replan the car
+            sim.replanCar(car);
+
+            if (car.getPlannedRoute().isEmpty() || !sim.canUseRoad(car.getPlannedRoute().get(0), car)) {
+                // Still no valid open road → delay spawn
+                sim.schedule(new ArriveEvent(time + 0.05, house));
+                return;
+            }
+
+            first = car.getPlannedRoute().get(0);
+        }
+
+        car.setCurrentRoad(first);
+
+        // Schedule departure
         double travel = car.getTimeToTravel();
         sim.schedule(new DepartEvent(time + travel, car));
 
-        // schedule next arrival from this house with exponential-ish interval:
+        // Schedule next arrival (new car)
         double interArrival = 0.001 + sim.getRandom().nextDouble() * 0.004;
-
         sim.schedule(new ArriveEvent(time + interArrival, house));
     }
 }

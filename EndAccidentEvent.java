@@ -9,12 +9,16 @@ class AccidentEndEvent extends Event {
     @Override
     public void execute(Simulation sim) {
         if (!road.getStatus()) {
-            road.setStatus(true);
+            sim.updateVisualOutput();
             // Update all paths again for all cars
-            System.out.printf("[%.3f] Accident cleared on %s\n", time, road.getName());
+            // System.out.printf("[%.3f] Accident cleared on %s\n", time, road.getName());
 
             // Recompute graph + replan ALL cars again
-            sim.recomputeAllPaths();
+            road.setStatus(true);
+            sim.buildGraph(); // ADD THIS
+            sim.computeAllPairsShortestPaths();
+            sim.recomputeAllPaths(); // you already have this
+
         }
     }
 }

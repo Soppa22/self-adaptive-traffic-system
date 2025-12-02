@@ -95,7 +95,7 @@ public class Road {
     }
 
     public void setStatus(boolean status) {
-        this.status = false;
+        this.status = status;
     }
 
     public boolean checkIfHouseOnRoad(House house) {
@@ -132,5 +132,17 @@ public class Road {
 
     public List<Car> getCarsOnRoad() {
         return cars;
+    }
+
+    public int getBaseSpeedLimit() {
+        return this.startSpeedLimit;
+    }
+
+    public int getCurrentSpeedLimit() {
+        return this.speedLimit;
+    }
+
+    public int getLength() {
+        return this.roadLength;
     }
 }

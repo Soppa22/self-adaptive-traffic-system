@@ -10,6 +10,7 @@ public class DepartEvent extends Event {
 
     @Override
     public void execute(Simulation sim) {
+        sim.updateVisualOutput();
         Road road = car.getCurrentRoad();
         // System.out.printf("[%.3f] %s finished road %s\n", time, car, road.getName());
         car.popRoad();
@@ -18,18 +19,32 @@ public class DepartEvent extends Event {
         if (next.isEmpty()) {
             car.endTime = sim.getT();
             double travelTime = car.endTime - car.startTime;
-            travelTime = travelTime * 3600;
+            double predictTime = car.getPredictedTime();
+            double addedTime = travelTime - predictTime;
             // System.out.printf("[%.3f] %s has reached its destination, removed, travelling
             // took %s seconds\n", time, car,
             // travelTime);
+            sim.addTimeOverPredicted(addedTime);
+            sim.addCompletedDrive();
+
             return;
         }
         Road nextRoad = next.get(0);
+        if (!sim.canUseRoad(nextRoad, car)) {
+            // next road closed, replan route
+            sim.replanCar(car);
+            next = car.getNextRoad();
+            if (next.isEmpty()) {
+                car.popRoad();
+                car.endTime = sim.getT();
+                return;
+            }
+            nextRoad = next.get(0);
+        }
+
+        // move to road
         car.setCurrentRoad(nextRoad);
         double travel = car.getTimeToTravel();
-        // System.out.printf("[%.3f] %s enters road %s, will take %.3f seconds\n", time,
-        // car, nextRoad.getName(),
-        // travel * 3600);
         sim.schedule(new DepartEvent(time + travel, car));
     }
 

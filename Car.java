@@ -6,7 +6,7 @@ public class Car {
     final UUID id = UUID.randomUUID();
     public double startTime = -1.0; // Starting time
     public double endTime; // Ending time
-    public double predictTime = -1.0; // Predicted full time for analyzing
+    public double predictTime; // Predicted full time for analyzing
     private double travelTimeForRoad;
     private Intersection currentIntersection;
     private Road currentRoad;
@@ -20,13 +20,10 @@ public class Car {
             this.startTime = t;
     }
 
-    public void setPlannedRoute(List<Road> route) {
+    public void setPlannedRoute(List<Road> route, boolean first) {
         this.plannedRoute = route;
-        for (Road r : route) {
-            System.out.print(r.getName());
-        }
-        System.out.println("\n");
-        if (predictTime == -1.0) {
+        if (first) {
+            this.predictTime = 0.0;
             for (int i = 0; i < route.size(); i++) {
                 this.predictTime += route.get(i).getTimeToTravel();
             }
@@ -62,8 +59,9 @@ public class Car {
     }
 
     public void popRoad() {
-        this.plannedRoute.get(0).departCarFromRoad(this);
+        this.currentRoad.departCarFromRoad(this);
         this.plannedRoute.remove(0);
+
     }
 
     public List<Road> getNextRoad() {
@@ -76,5 +74,13 @@ public class Car {
 
     public UUID getId() {
         return this.id;
+    }
+
+    public List<Road> getPlannedRoute() {
+        return this.plannedRoute;
+    }
+
+    public double getPredictedTime() {
+        return this.predictTime;
     }
 }
