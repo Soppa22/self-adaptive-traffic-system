@@ -42,7 +42,7 @@ public class Simulation {
         System.out.println("--- SELF-ADAPTIVE TRAFFIC SIMULATOR ---");
         printTrafficMapSimple();
 
-        int n = allRoads.size();
+        // int n = allRoads.size();
 
         // Clear screen
 
@@ -70,7 +70,7 @@ public class Simulation {
         System.out.println("Amount of cars that had to be replanned: " + this.replannedCars);
         double averageTimeOverPredicted = this.timeOverPredicted / this.amountOfCompletedDrives;
         System.out.println("Average route metric over predicted metric due to accidents and congestion: "
-                + ((averageTimeOverPredicted / 3600) * 60 * 1000000));
+                + String.format("%.4f", ((averageTimeOverPredicted / 3600) * 60 * 1000000)));
     }
 
     public void printTrafficMapSimple() {
@@ -149,27 +149,6 @@ public class Simulation {
         }
 
         return String.format("%02d:%02d", h, m);
-    }
-
-    private String buildIntersectionVisual(int num) {
-        Intersection i = allIntersections.get(num);
-        Integer id = i.getId();
-        String idString = id.toString();
-        int lengthOfId = idString.length() + 5;
-        String topBotString = "";
-        for (int j = 0; j < lengthOfId; j++) {
-            topBotString += "*";
-        }
-        topBotString += "\n";
-        String infoRow = "* i" + idString + " *\n";
-        String intersectionBox = topBotString + infoRow + topBotString;
-        return intersectionBox;
-    }
-
-    private String buildRoadVisual(Road r) {
-        Integer id = r.getId();
-        String idString = id.toString();
-        return idString;
     }
 
     public void buildGraph() {

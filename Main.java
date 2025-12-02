@@ -91,7 +91,7 @@ public class Main {
 
         double endTime = now + 2.0;
         sim.setEndTime(endTime);
-        sim.run(endTime, 8);
+        sim.run(endTime, 10);
     }
 
     private static Simulation initBasicCity() {
@@ -108,10 +108,10 @@ public class Main {
         // System.out.println("Loaded houses and roads succesfully");
 
         // Setting up following layout
-        final String cityLayout = "" +
-                " i4 --r2-- i0 --r0-- i1\n" +
-                " |r5       |r3       |r4\n" +
-                " i5 --r1-- i2 --r6-- i3\n";
+        // final String cityLayout = "" +
+        // " i4 --r2-- i0 --r0-- i1\n" +
+        // " |r5 |r3 |r4\n" +
+        // " i5 --r1-- i2 --r6-- i3\n";
 
         // System.out.println("-- Creating following layout for city --");
         // System.out.println(cityLayout);

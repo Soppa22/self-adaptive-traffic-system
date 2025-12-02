@@ -11,7 +11,6 @@ public class DepartEvent extends Event {
     @Override
     public void execute(Simulation sim) {
         sim.updateVisualOutput();
-        Road road = car.getCurrentRoad();
         // System.out.printf("[%.3f] %s finished road %s\n", time, car, road.getName());
         car.popRoad();
 

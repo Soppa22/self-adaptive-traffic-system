@@ -12,6 +12,10 @@ public class House {
         this.intersection = i;
     }
 
+    public String getName() {
+        return this.name;
+    }
+
     public Intersection getIntersectionForHouse() {
         return this.intersection;
     }
