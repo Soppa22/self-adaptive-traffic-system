@@ -62,9 +62,9 @@ Average route metric over predicted metric due to accidents and congestion: 14,1
 My choice of programming language was **java** due to my knowledge of the language and how i imagined solving the problem.
 
 ### Use of AI
-I specifically used AI in the coding to create the Dijkstra function to get the shortest paths. Prompted the AI to create a Dijkstra function and then modified the necessary code. I also used AI to help me understand on how to setup a next event time simulation as i had forgot exactly how i was supposed to set that up.
+I specifically used AI in the coding to create the Dijkstra function to get the shortest paths. Prompted the AI to create a Dijkstra function in java and then modified the necessary code. I also used AI to help me understand on how to setup a next event time simulation as i had forgot exactly how i was supposed to set that up. Prompted the AI to implement the base classes for a Next-Event simulation.
 
-## Task 1
+## Task 1 Managed System
 ### What does your system do?
 My system creates a traffic simulation of a city with 6 intersections and 7 roads. Each intersection has a house connected to it which acts as destinations. The systems main component is the cars, these spawn at random intersections with a random house as destination. The cars then travels via the roads to its destination keeping track of time traveled. Using Dijkstras algorithm it gets the shortest path and stores the planned route. For the self-adaptive part the system changes the speed limit on roads depending on amount of cars.
 | Cars on road | Speed change |
@@ -108,7 +108,6 @@ Represents individual agents moving through the system.This stores:
 - Planned route (list of roads)
 - Start/end travel time
 - Predicted travel time
-- Dynamically replanned when accidents happen.
 
 All these structural models creates a graph-based network, where intersections = nodes and roads = edges.
 
@@ -121,7 +120,10 @@ Triggered at random interval to spawn a car. It selects a random start intersect
 Triggered when a car finishes a road. It removes the car from the current road, moves it to the next road if it has one otherwise remove from system and schedules the next DepartEvent for that car if it has not reached its destination.
 
 3. **AccidentEvent:**
-Triggered at random intervals. It closes a road for some time and forces dynamic replanning of cars. It also schedules an EndAccidentEvent to reopen the road.
+Triggered at random intervals. It closes a road for some time and forces dynamic replanning of cars. It also schedules an AccidentEndEvent to reopen the road.
+
+3. **AccidentEndEvent:**
+Triggered when a accident is cleared up. Forces dynamic replanning of all cars in the system.
 
 #### Self-Adaptive Features
 Monitor:
@@ -131,9 +133,9 @@ Monitor:
 - Congestion levels
 
 Analyze:
-- Congestion → lowers speed limits
-- Road closed → detect invalid route
-- Travel-time deviation → collect statistics
+- Congestion -> lowers speed limits
+- Road closed -> detect invalid route
+- Travel-time deviation -> collect statistics
 
 Plan:
 - Replan route when a road is closed
@@ -153,8 +155,8 @@ Execute:
 
 2. Dynamic Speed Limits on Each Road
 - Each road continuously adjusts its speed limit based on congestion:
-- More cars → lower speed
-- Fewer cars → higher speed (up to base speed)
+- More cars -> lower speed
+- Fewer cars -> higher speed (up to base speed)
 - These limits directly influence travel time and route choices.
 
 3. Rerouting / Replanning Car Paths
@@ -165,7 +167,7 @@ Execute:
 
 4. Car Spawn Rate (Arrival Frequency)
 - Initial spawn distribution
-- Inter-arrival timing per house
+- Inter-arrival timing per arrival
 - Overall vehicle generation speed
 
 5. Accident Frequency & Duration (Environmental)
@@ -174,9 +176,9 @@ Execute:
 - How long the road stays blocked
 
 
-## Task 2
-1. Traffic Demand (Workload)
-- The number of cars entering the system and their destinations are not controllable.
+## Task 2 Environment
+1. Traffic Demand
+- The exact number of cars entering the system and their destinations are not controllable.
 - Workload fluctuates over time, causing congestion that the system must react to.
 
 2. Road Accidents and Failures
@@ -197,11 +199,11 @@ Execute:
 - The system reacts to simulated time, but it cannot change the passing of time.
 - Event timing is based on the environment and the simulation clock.
 
-## Task 3
+## Task 3 Adaptation Goals
 ### Goal 1 — Keep Average Travel Time Close to Predicted Travel Time
 
 **Non-functional objective:**
-Ensure that the real travel time of vehicles does not significantly exceed the predicted (ideal) travel time.
+Ensure that the real travel time of vehicles does not significantly exceed the predicted travel time.
 
 **Rationale:**
 The system dynamically adjusts road speeds based on congestion and road closures caused by accidents. These adaptations aim to minimize delays and keep real travel times close to the expected values. Using Dijkstra to get the shortest path between current position and destination.
@@ -213,9 +215,9 @@ The system dynamically adjusts road speeds based on congestion and road closures
 **Why this matters:**
 A small deviation indicates that the system reacts correctly to congestion and accidents by replanning routes or reducing speed limits to stabilize flow.
 
-### Goal 2 — Mitigate Road Congestion (Prevent Severe Slowdowns)
+### Goal 2 — Mitigate Road Congestion
 **Non-functional objective:**  
-Reduce the impact of high traffic volumes on road performance by dynamically adjusting speed limits and rerouting cars when necessary.
+Reduce the impact of high traffic volumes on road performance by dynamically adjusting speed limits.
 
 **Rationale:**  
 The system monitors the number of cars on each road and decreases speed limits as congestion increases (thresholds at 5, 10, 20 cars). While roads may still temporarily exceed these numbers, reducing speed limits slows down traffic propagation.
@@ -233,132 +235,126 @@ Goal 1 and Goal 2 can conflict, because slowing down roads to reduce congestion 
 
 ## Task 4 — Monitoring Design (M of MAPE-K)
 
-The system continuously observes internal state variables to support adaptation decisions.  
-Monitoring is integrated directly into the core simulation objects and updated through the discrete-event cycle.
+The system continuously collects runtime data about traffic conditions, car behavior, and road performance. Monitoring happens internally in the simulation model and is updated only during discrete-event execution.
 
-### What metrics are monitored?
 
-**Road metrics**
-- **Cars on each road**  
-  Stored as a dynamic list inside every Road object.
-- **Current speed limit**  
-  Compared against the **base speed limit** to measure congestion degradation.
-- **Road status**
-  Boolean flag updated when accidents occur.
+### What metrics do you monitor during the operation? 
 
-**Car metrics**
-- **Predicted travel time**
-- **Actual travel time** 
+#### Road-level metrics
+- Number of cars on each road
+- Congestion-adjusted speed limit
+- Road status
 
-**Global simulation metrics**
+#### Car-level metrics
+- Predicted travel time
+- Actual travel time
+
+#### Global simulation metrics
 - Total number of accidents
-- Number of completed routes
-- Number of replanned cars
-- Average delay (actual − predicted) for all finished cars
-- Current simulation time
+- Total completed routes
+- Total replanned routes
+- Aggregated delay: (actual − predicted) across all finished cars
+- Current simulation time (from the event scheduler)
 
-These are stored and updated inside the Simulation class, which acts as a global monitoring hub.
 
-### How is the system monitored?
-Monitoring is implemented through object-oriented instrumentation inside the simulation model.
+### How do you collect data (Instrumentation)?
 
-- **Road objects**  
-  - car counts when `addCar()` or `removeCar()` is called,
-  - speed limits through `updateSpeed()` when congestion thresholds change,
-  - road status when an accident event triggers.
+Monitoring is built directly into the model components and triggered only through the four event types in the discrete-event simulation:
 
-- **Car objects**  
-  - start time,
-  - end time,
-  - predicted travel time,
-  - accumulated delay.
+#### Road instrumentation
+- addCar() and removeCar() update:
+  - car count  
+  - congestion level  
+  - speed limit via updateSpeed()
+- Accident events modify:
+  - road status  
+  - availability in the routing graph
 
-- **Event system (DES)**  
-  All monitoring updates occur only during four event types:
-  - `ArriveEvent`
-  - `DepartEvent`
-  - `AccidentEvent`
-  - `AccidentEndEvent`
+#### Car instrumentation
+Updated during events:
+- At spawn (ArriveEvent): predicted travel time is computed.
+- During movement (DepartEvent): car leaves a road and next road is scheduled.
+- At completion (DepartEvent when path ends):  
+  - actual travel time is recorded  
+  - global delay metric is updated
 
-  Each event explicitly calls the relevant update functions inside simulation components.  
-  For example:
-  - A `DepartEvent` collects actual travel time and detects if a car finished its route.
-  - An `AccidentEvent` marks a road as closed and triggers global replanning of cars.
+#### Accident instrumentation
+- AccidentEvent marks a road as closed and triggers global replanning.
+- AccidentEndEvent reopens the road and restores normal routing.
 
-- **Simulation class**  
-  Centralizes monitoring values, exposing methods like:
-  - `addCompletedDrive()`
-  - `addTimeOverPredicted()`
-  - `updateVisualOutput()`
-  - and internal counters for accidents, replanning, and performance metrics.
+#### Simulation class
+Acts as the monitoring hub, maintaining:
+- counters for accidents, completed cars, and replanning,
+- aggregated delay,
+- visual output,
+- current simulation time.
+
 
 
 ## Task 5 – Analysis (A of MAPE-K)
 
-The Analysis phase evaluates the monitored data from Task 4 and determines **when** the system should adapt.  
-In my simulator, the analysis stage is implemented implicitly inside the `Simulation`, `Road`, and `Event` classes, where monitored values are continuously checked against thresholds or problem conditions.
+The Analysis phase evaluates the monitored data from Task 4 and determines when the system should adapt.  
+In my simulator, the analysis stage is implemented implicitly inside the Simulation, Road, and Event classes, where monitored values are continuously checked against thresholds or problem conditions.
 
 
 ### What Conditions Indicate a Problem / Need for Adaptation?
 
 The analysis identifies several conditions that signal congestion, performance degradation, or failure in the road network:
 
-#### **1. Congestion Thresholds on Roads**
+#### Congestion Thresholds on Roads
 The system checks the number of cars on each road. Specific thresholds represent increasing congestion:
 
-| Cars on Road | Condition | Meaning |
-|--------------|-----------|---------|
-| ≥ 5          | Mild congestion | Speed should reduce slightly |
-| ≥ 10         | Medium congestion | Route planning may become suboptimal |
-| ≥ 20         | Heavy congestion | Vehicles experience slowdowns and delays |
+| Cars on Road | Condition |
+|--------------|-----------|
+| ≥ 5          | Mild congestion |
+| ≥ 10         | Medium congestion |
+| ≥ 20         | Heavy congestion |
 
 **How it works in code:**  
-Each time a car enters or exits a road, the road calls `updateSpeed()`, which checks its own `carsOnRoad.size()` and computes a new speed limit.  
-If congestion thresholds are crossed, the effective travel time increases, impacting scheduled `DepartEvent` timings.
+Each time a car enters or exits a road, the road calls updateSpeed(), which checks its own carsOnRoad.size() and computes a new speed limit.  
+If congestion thresholds are crossed, the effective travel time increases or decreases, impacting scheduled DepartEvent timings.
 
 
-#### **2. Road Closure Due to Accidents**
+#### Road Closure Due to Accidents
 When an accident occurs:
 - The road becomes **closed**.
 - The Analysis logic detects that cars have routes containing that road.
-- This automatically triggers a need to **replan every car's route**.
+- This automatically triggers a need to **replan every existent car route**.
 
-**How it works in code:**  
-The `AccidentEvent` sets `road.isOpen = false`.  
-Then it iterates through all cars and flags routes containing that road as invalid.  
-This signals the `Simulation.replanCar()` method to compute a new Dijkstra path.
+How it works in code:
+The AccidentEvent sets road.isOpen = false.  
+Then it calls simulation.recomputeAllPaths method to compute a new Dijkstra path of all cars effectively replanning all cars.
 
 
-#### **3. Travel Time Deviation (Actual vs Predicted)**
+#### Travel Time Deviation (Actual vs Predicted)
 Each car stores:
-- **predicted travel time** (computed using base speed limits)
-- **actual travel time** (computed by summing travel durations from events)
+- **predicted travel time**
+- **actual travel time**
 
 If the difference becomes significantly positive (delays), it indicates:
 - congestion is too high,
-- speed limits are being reduced too much,
 - too many road closures are forcing inefficient routes.
 
 The simulation aggregates these deviations globally:
-- `totalTimeOverPredicted`
-- `averageTimeDeviation`
+- totalTimeOverPredicted
+- averageTimeDeviation
 
 These values help determine if adaptations are effective.
 
 
-#### **4. Critical Traffic Volume Patterns**
+#### Critical Traffic Volume Patterns
 Burst spawning or cluster arrivals may cause many cars to converge at the same intersections.  
-Though not explicitly hard-coded as thresholds, the presence of:
+Though not explicitly set as thresholds, the presence of:
 - many simultaneous departures,
 - long queues on the same few roads,
-is detected through high `carsOnRoad` counts.  
+is detected through high carsOnRoad counts.  
 
-This indirectly triggers speed reductions and route replanning.
+This triggers speed reductions.
 
 
-###Why Do These Conditions Matter and Trigger Adaptation?
+### Why Do These Matter and Trigger Adaptation?
 
-#### **1. Congestion threatens system throughput**
+#### Congestion threatens system throughput
 If roads consistently exceed congestion thresholds:
 - travel time becomes unrealistic,
 - event scheduling becomes overloaded,
@@ -367,18 +363,17 @@ If roads consistently exceed congestion thresholds:
 Adaptation reduces speed proportional to congestion, which:
 - smooths flow,
 - increases stability,
-- prevents sudden traffic waves.
 
 
-### **2. Accidents instantly invalidate entire planned routes**
-Since a closed road is **not passable**, cars must adapt their route or the simulation becomes inconsistent.  
+### Accidents instantly invalidate entire planned routes
+If a closed road appears cars must adapt their route or the simulation becomes inconsistent.  
 Replanning ensures:
 - cars never try to enter closed roads,
 - alternative routes are found,
 - the system maintains correctness despite failures.
 
 
-### **3. Travel-time deviation measures adaptation effectiveness**
+### Travel-time deviation measures adaptation effectiveness
 If actual travel times consistently exceed predicted times, the system identifies:
 - poor performance,
 - overloaded routes,
@@ -387,7 +382,7 @@ If actual travel times consistently exceed predicted times, the system identifie
 This deviation is used as feedback for the adaptation loop.
 
 
-### **4. Event-driven analysis ensures real-time reaction**
+### Event-driven analysis ensures real-time reaction
 Because the simulator uses a **discrete-event system**, analysis happens at:
 - every car arrival,
 - every car departure,
@@ -398,96 +393,75 @@ This ensures the system reacts at the exact moment a problem is detected, making
 
 
 
-## Task 6 — Adaptation Strategies (Plan Phase of MAPE-K)
+## Task 6 — Adaptation Strategies (P of MAPE-K)
 
-The system uses several adaptation strategies to maintain stable traffic flow, reduce delays, and react to accidents or congestion. Below, each strategy is described with its **Trigger**, **Rationale**, and **Expected Effect**. Together, they form the *Plan* phase of the MAPE-K loop.
+The system uses several adaptation strategies to maintain stable traffic flow, reduce delays, and react to accidents or congestion. Below, each strategy is described with its **Trigger**, **Rationale**, and **Expected Effect**. Together, they form the **P** phase of the MAPE-K loop.
 
 
-1. **Dynamic Speed Limit Adjustment**
-### **Trigger**
+### **Dynamic Speed Limit Adjustment**
+### Trigger
 - A car enters or leaves a road.
 - Road congestion crosses thresholds at **5**, **10**, or **20** cars.
 
-### **Rationale**
+### Rationale
 Congestion reduces traffic efficiency. By lowering speed limits when car density increases, the system slows incoming traffic and reduces the chance of the road becoming overloaded. When congestion decreases, the system raises the speed limit again toward the base value.
 
-### **Expected Effect**
+### Expected Effect
 - Prevents sudden overloads and stabilizes flow.
-- Smooths out car distribution by making congested roads less attractive.
 - Ensures more realistic travel times and system behavior.
 
 
-2. **Route Replanning (Dijkstra Recompute)**
-### **Trigger**
-- A road is suddenly closed due to an accident.
-- A car attempts to enter a closed road.
-- A road becomes severely congested and speed becomes too slow.
-
-### **Rationale**
-A closed or highly congested road makes the original shortest path invalid or inefficient. Recomputing routes ensures that cars adapt to the new road network state rather than continuing on a bad or impossible path.
-
-### **Expected Effect**
-- Cars avoid blocked or severely slowed areas.
-- Load is redistributed in the network.
-- Reduces unnecessary waiting and ensures continued movement.
-
-
-3. **Accident Handling Strategy**
-### **Trigger**
+### **Accident Handling Strategy (Dijkstra Recompute)**
+### Trigger
 - An accident event is generated at a random time.
-- The selected road becomes **blocked** immediately.
+- The selected road becomes **closed** immediately.
 
-### **Rationale**
-Accidents are simulated failures in the environment. Once a road becomes unusable, all cars must adapt their plans. Existing cars on the road may keep traveling, but new cars cannot enter. A follow-up `AccidentEndEvent` is scheduled automatically.
+### Rationale
+Accidents are simulated failures in the environment. Once a road becomes unusable, all cars must adapt their plans. Existing cars on the road may keep traveling, but new cars cannot enter. A follow-up AccidentEndEvent is scheduled automatically.
 
-### **Expected Effect**
+### Expected Effect
 - Cars are forced to replan using available roads.
 - Traffic continues to flow using alternate routes.
 - The system reacts quickly to unplanned failures.
 
 
-4. **Global Performance Metric Tracking**
-### **Trigger**
+### **Global Performance Metric Tracking**
+### Trigger
 - A car completes its journey and reaches the destination.
 
-### **Rationale**
+### Rationale
 The system tracks the difference between **predicted** travel time (ideal case) and **actual** travel time (delays caused by accidents or congestion). This metric allows the system to understand whether its adaptations are working.
 
-Even though the system does not yet react *directly* to this metric, it is foundational for tuning adaptation rules.
 
-### **Expected Effect**
+### Expected Effect
 - Provides feedback for future optimization.
 - Confirms whether congestion control strategies are effective.
 - Allows analysis of overall system health.
-
-
 
 
 ## Optional Task: Conflicting Goals and Resolution
 
 ### **Conflicting Goals**
 
-#### Goal 1: *Keep average travel time close to predicted time.*
+#### Goal 1: Keep average travel time close to predicted time
 Demands:  
 - Fast roads  
 - Minimal detours  
 - High throughput
 
-#### Goal 2: *Mitigate congestion and prevent overload.*
+#### Goal 2: Mitigate congestion and prevent overload.
 Demands:
 - Slow down congested roads  
-- Reroute cars away from optimal path  
 - Possibly increase total travel time
 
 These two goals conflict:  
 **Reducing speed to mitigate congestion can increase travel time**, while **keeping travel time low encourages leaving speed limits high**, which can cause gridlock.
 
----
 
 ### **How the System Resolves This Conflict**
 
-#### **Utility-Based Approach (Implicit)**
-The system implicitly uses a *priority hierarchy*:
+#### Utility-Based Approach
+The system implicitly uses a **priority hierarchy**:
 
 1. **Safety and congestion control come first**  
    (speed limit reduction, accident management)
@@ -495,123 +469,107 @@ The system implicitly uses a *priority hierarchy*:
 2. **Travel time minimization comes second**  
    (shortest-path routing)
 
-The logic is:
+The systems logic was build as following:
 
-- If a road is overloaded → reduce speed to prevent collapse  
-- If a road is closed → replan route (do not wait for it to open)
+- If a road is overloaded -> reduce speed to prevent collapse  
+- If a road is closed -> replan route (do not wait for it to open)
 
-#### **Resulting Compromise**
-- Travel time increases slightly during congestion (expected).
+#### Resulting Compromise
+- Travel time increases slightly during congestion.
 - Overall throughput improves because cars keep moving.
-- The system avoids network-wide collapse or standstill.
+- The system avoids standstill.
 
-This resolves the conflict by **prioritizing long-term flow stability over short-term speed**.
+To summarize it resolves the conflict by **prioritizing long-term flow stability over short-term speed**.
 
 
 ## Task 7 — Adaptation Execution (E of MAPE-K)
 
-This section explains **how the system applies the planned adaptations** at runtime.  
-In this traffic simulation, all adaptations are executed through **discrete events** and state-changing methods inside the `Simulation`, `Road`, and `Car` classes.  
-The system does not use threads; instead, every adaptation is triggered and executed inside the main event loop.
+This section explains how the system applies the planned adaptations at runtime.  
+In this traffic simulation, all adaptations are executed through **discrete events** and state-changing methods inside the Simulation, Road, and Car classes. 
+The system adaptation is triggered and executed inside the main event loop.
 
 
 ### **How Adaptation Execution Works**
 
-#### 1. **Dynamic Speed Limit Adjustment**
+#### Dynamic Speed Limit Adjustment
 When the analysis step decides that a road’s speed limit must increase or decrease based on congestion, the execution happens inside:
-- `Road.updateSpeedLimit()`
+- Road.updateRoad()
 
 **How it executes:**
 - Called whenever a car enters or leaves a road.
 - Calculates new speed based on congestion thresholds.
-- Directly updates `actualSpeedLimit` for that road.
+- Directly updates actualSpeedLimit for that road.
 - This immediately affects scheduled travel times for all new DepartEvents.
 
 **Effect in the simulation:**  
 Cars scheduled for future travel will use the updated speed, influencing traffic flow without interrupting ongoing movement.
 
 
-#### 2. **Replanning Car Routes (Rerouting After Accidents or Closures)**
+#### Replanning Car Routes (Rerouting After Accidents or Closures)
 If the analysis step detects that a planned road is closed or congested, execution happens through:
-- `Simulation.replanCar(car)`
+- Simulation.recomputeAllPaths()
 
 **How it executes:**
-1. Marks the closed road as unavailable.
-2. Calls Dijkstra again to compute a new path.
-3. Updates the car’s route (list of roads).
-4. Cancels the road that cannot be used.
-5. Schedules the next `DepartEvent` based on the new plan.
+- Marks the closed road as unavailable.
+- Calls Dijkstra again to compute a new path.
+- Updates the car’s route (list of roads).
+- Schedules the next DepartEvent based on the new plan.
 
 **Effect:**  
 Cars immediately switch to the new valid path on their next movement event.
 
 
-#### 3. **Road Closure During Accident**
+#### Road Closure During Accident
 Accidents are executed inside:
-- `AccidentEvent.execute()`
+- AccidentEvent.execute()
 
 **How it executes:**
-- Sets `road.setClosed(true)`.
+- Sets road.setClosed(true).
 - Prevents new cars from entering.
-- Schedules `AccidentEndEvent` that will reopen the road.
-- Triggers replanning for all affected cars via `sim.replanCar()`.
+- Schedules AccidentEndEvent that will reopen the road.
+- Triggers replanning for all affected cars via sim.recomputeAllPaths().
 
 **Effect:**  
 Road becomes unavailable, forcing global dynamic rerouting.
 
 
-#### 4. **Reopening the Road After Accident**
+#### Reopening the Road After Accident
 The execution step for restoring a road is handled by:
-- `AccidentEndEvent.execute()`
+- AccidentEndEvent.execute()
 
 **How it executes:**
-- Sets `road.setClosed(false)`
+- Sets road.setClosed(false)
 - Cars may again select it during route planning.
+- Triggers replanning for all affected cars via sim.recomputeAllPaths().
 - Speed limits return to congestion-based control.
 
 **Effect:**  
 Traffic gradually redistributes back to normal paths.
 
 
-#### 5. **Car Movement / Event Execution**
+#### Car Movement / Event Execution
 Movement is executed via:
-- `DepartEvent.execute(sim)`
+- DepartEvent.execute()
 
 **How it executes:**
-1. Removes the car from its current road.
-2. Adds it to the next road.
-3. Schedules the next `DepartEvent` based on the updated speed limit.
-4. If at destination, computes metrics and removes the car.
+- Removes the car from its current road.
+- Adds it to the next road.
+- Schedules the next DepartEvent based on the updated speed limit.
+- If at destination, computes metrics and removes the car.
 
 **Effect:**  
-Adaptations (speed changes, closures, rerouting) directly influence when the next event is scheduled.
-
-
-### **Why Execution Works Well in a DES Model**
-
-Because this model is a **discrete-event simulation**, the execution layer:
-- Avoids multi-threading complexity  
-- Ensures deterministic behavior  
-- Makes adaptations happen exactly at the right moments  
-- Naturally integrates MAPE-K output into event scheduling  
-
-Every planned change (P) directly modifies:
-- Road attributes  
-- Car routes  
-- Event timings  
-
-And these modifications immediately affect future simulation steps.
+Adaptations (speed changes, closures) directly influence when the next event is scheduled.
 
 
 
 ## Task 8 — Knowledge Base (K of MAPE-K)
 
-The Knowledge Base in my self-adaptive traffic simulation stores all persistent information, models, and rules that the system relies on for decision-making throughout the Monitor–Analyze–Plan–Execute loop. It acts as the central repository of static and dynamic knowledge used by the managing system.
+The Knowledge Base in my self-adaptive traffic simulation stores all persistent information, models, and rules that the system relies on for decision making throughout the MAPE loop. It acts as the central repository of static and dynamic knowledge used by the managing system.
 
 
-### **1. What the Knowledge Base Contains**
+### What the Knowledge Base Contains
 
-#### **1. Static Models (Structural Knowledge)**
+#### Static Models (Structural Knowledge)
 These models describe the fixed structure of the environment and do not change during simulation:
 
 - **Road Network Topology (Graph Model):**
@@ -622,11 +580,9 @@ These models describe the fixed structure of the environment and do not change d
 
 This is constructed during simulation initialization and reused for all route planning.
 
-- **Dijkstra Precomputed Shortest-Path Data (Optional Caching):**
-  - Some parts of the system cache routes or store previously computed shortest paths for faster replanning.
 
 
-#### **2. Dynamic Models (Evolving Runtime Knowledge)**
+#### Dynamic Models (Evolving Runtime Knowledge)
 
 These represent knowledge that changes as the simulation runs:
 
@@ -636,18 +592,17 @@ These represent knowledge that changes as the simulation runs:
 
 - **Actual Speed Limits (Adapted Values)**
   - Computed based on congestion thresholds:
-    - ≥5 cars → −10 km/h
-    - ≥10 cars → −20 km/h
-    - ≥20 cars → −30 km/h  
+    - ≥5 cars -> −10 km/h
+    - ≥10 cars -> −20 km/h
+    - ≥20 cars -> −30 km/h  
   - Lower bounded by 10 km/h
 
 - **Road Status (Open or Closed)**
   - Maintained during accidents
-  - Used by Dijkstra to disable roads during replanning
+  - Used by Dijkstra to disable roads(edges) during replanning
 
 - **Accident History**
   - Count of accidents
-  - Duration of recent closures
   - Stored in Simulation for runtime analytics
 
 - **Performance Metrics**
@@ -656,9 +611,9 @@ These represent knowledge that changes as the simulation runs:
   - Number of cars rerouted due to adaptation
   
 
-#### **3. Behavioral Knowledge / Rules**
+#### Behavioral Knowledge / Rules
 
-The system also stores the *rules* that drive adaptation:
+The system also stores the rules that drive adaptation:
 
 - **Speed Adaptation Rules**  
   Defined threshold-based congestion adaptation logic.
@@ -666,59 +621,50 @@ The system also stores the *rules* that drive adaptation:
 - **Replanning Rules**
   - Triggered when:
     - A road closes
-    - A car’s remaining path includes a closed road
-  - Dijkstra is run again to find a new shortest open path
+    - A road opens
+  - Dijkstra is run again to find a new shortest open path for the cars route
 
 - **Accident Handling Rules**
-  - When accident occurs → road marked closed
-  - When AccidentEndEvent fires → road reopened automatically
+  - When accident occurs -> road marked closed
+  - When AccidentEndEvent fires -> road reopened automatically
 
 - **Simulation Event Rules**
-  - How ArriveEvent, DepartEvent, AccidentEvent progress time and update state
+  - How ArriveEvent, DepartEvent, AccidentEvent, AccidentEndEvent progress time and update state
 
 These rules form the procedural part of the Knowledge Base.
 
 
-#### **4. How the Knowledge Base Is Developed**
+#### How the Knowledge Base Is Developed
 
 The Knowledge Base is embedded in the design of the system and emerges through:
 
-##### **A. Code Structures**
+##### Code Structures
 - The **Simulation** class stores global counters and performance data.
 - Each **Road** object stores congestion, speed, and status.
 - Each **Car** object stores route plans, predicted times, and actual times.
 
-##### **B. Event-Driven Updates**
+##### Event-Driven Updates
 The Knowledge Base evolves through the four core events:
 
 - **ArriveEvent** generates new cars and initializes predicted travel times.
 - **DepartEvent** updates congestion, recalculates speed limits, and detects destination completion.
 - **AccidentEvent** updates road status and triggers global replanning.
-- **AccidentEndEvent** clears closures and restores normal traffic conditions.
+- **AccidentEndEvent** clears closures, triggers global replanning and restores normal traffic conditions.
 
-##### **C. Continuous Feedback Loop**
+##### Continuous Feedback Loop
 As the events update road states and car metrics, this updated runtime knowledge is fed into:
 
-- Monitoring → Metrics collected
-- Analysis → Congestion/accident patterns interpreted
-- Planning → Speed changes, rerouting decisions
-- Execution → Changes applied to cars and roads
+- Monitoring -> Metrics collected
+- Analysis -> Congestion/accident patterns interpreted
+- Planning -> Speed changes, rerouting decisions
+- Execution -> Changes applied to cars and roads
 
 Thus, the Knowledge Base constantly supports and evolves with the MAPE-K loop.
 
 
-### **1. Why the Knowledge Base Matters**
-The Knowledge Base:
-
-- Enables accurate decision-making for adaptive behavior.
-- Stores the contextual information needed for real-time reaction.
-- Provides the model needed for shortest-path planning.
-- Tracks history so global performance metrics can be computed.
-- Allows the system to adapt to unpredictable events (accidents, congestion).
-
-Without this shared knowledge, the system could not coordinate monitoring, planning, and execution in a meaningful or coherent way.
-
 
 ## References
+Inspiration for the system:
+
 https://www.hpi.uni-potsdam.de/giese/public/selfadapt/exemplars/model-problem-atrp/
 
