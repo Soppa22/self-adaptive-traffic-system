@@ -1,5 +1,5 @@
 # Assignment 2 4DV504 (Development)
-## Jesper Wingren (jw223rn)
+## Jesper Wingren
 
 ## Task 0
 ### All code files:

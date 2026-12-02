@@ -1,5 +1,5 @@
 # Assignment 2 4DV504 (Analysis)
-## Jesper Wingren (jw223rn)
+## Jesper Wingren
 
 
 ## Task 1 Managed System
